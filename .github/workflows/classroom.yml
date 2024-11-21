@@ -1,5 +1,5 @@
 name: CI/CD
-run-name: Template task testing (by @${{ github.actor }}) # TODO: Rename task.
+run-name: sprintf task testing (by @${{ github.actor }})
 
 on:
   workflow_dispatch:
@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 env:
-  TASK: template # TODO: Select task.
-  OFFICIAL_TASK_NAME: 'Шаблон' # TODO: Rename task.
+  TASK: sprintf
+  OFFICIAL_TASK_NAME: 'sprintf'
   NAME_EXECUTABLE: __student__.exe
 
   PRIVATE_TOOLS_DIR: scripts
@@ -21,7 +21,7 @@ env:
 
   ANALYZER_RETURN_CODE: 255
   SCRIPT_PREFIX: runner
-  LANGUAGE_STANDARD: c99
+  LANGUAGE_STANDARD: c17
 
 jobs:
   stage1_check_formatting:
@@ -76,11 +76,13 @@ jobs:
             buildtype: { name: ThreadSanitized }
           - toolchain: { target_system: Windows }
             buildtype: { name: MemorySanitized }
-          # MacOS (AppleClang): only Release, Debug, AddressSanitized, UndefinedBehaviorSanitized, ThreadSanitized.
+          # MacOS (AppleClang): only Release, Debug, AddressSanitized, UndefinedBehaviorSanitized. Remove ThreadSanitized, because timeout.
           - toolchain: { target_system: MacOS }
             buildtype: { name: LeakSanitized }
           - toolchain: { target_system: MacOS }
             buildtype: { name: MemorySanitized }
+          - toolchain: { target_system: MacOS }
+            buildtype: { name: ThreadSanitized }
 
     runs-on: ${{ matrix.toolchain.os }}
     outputs:
@@ -116,7 +118,6 @@ jobs:
       results_MacOS_AppleClang_Debug: ${{ steps.run-tests.outputs.results_MacOS_AppleClang_Debug }}
       results_MacOS_AppleClang_AddressSanitized: ${{ steps.run-tests.outputs.results_MacOS_AppleClang_AddressSanitized }}
       results_MacOS_AppleClang_UndefinedBehaviorSanitized: ${{ steps.run-tests.outputs.results_MacOS_AppleClang_UndefinedBehaviorSanitized }}
-      results_MacOS_AppleClang_ThreadSanitized: ${{ steps.run-tests.outputs.results_MacOS_AppleClang_ThreadSanitized }}
 
     steps:
       - name: Download tests
@@ -186,9 +187,17 @@ jobs:
           TARGET_SYSTEM: ${{ matrix.toolchain.target_system }}
           USE_COMPILER: ${{ matrix.toolchain.use_compiler }}
           BUILD_TYPE: ${{ matrix.buildtype.name }}
-        # TODO: Write variables from GitHub's organization in format:
-        #       SE_C_PROG_${TASK}_${CATEGORY_NAME}
-          SE_C_PROG_TEMPLATE_EXAMPLE: 1.0
+          SE_C_PROG_SPRINTF_16TO10: 1.0
+          SE_C_PROG_SPRINTF_8TO10: 1.0
+          SE_C_PROG_SPRINTF_2TO10: 1.0
+          SE_C_PROG_SPRINTF_10TO16: 1.0
+          SE_C_PROG_SPRINTF_8TO16: 1.0
+          SE_C_PROG_SPRINTF_2TO16: 1.0
+          SE_C_PROG_SPRINTF_16TO10_EXTENDED: 1.0
+          SE_C_PROG_SPRINTF_XTOX: 1.0
+          SE_C_PROG_SPRINTF_HUGEXTO10: 1.0
+          SE_C_PROG_SPRINTF_HUGE10TOX: 1.0
+          SE_C_PROG_SPRINTF_NEG: 1.0
         run: |
           cd ${{ env.STUDENT_SRC_DIR }}
           python ../main.py --program ${{ env.SCRIPT_PREFIX }}_runner.${{ matrix.toolchain.shell_ext }} \
