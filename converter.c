@@ -100,33 +100,50 @@ void numberToString(int128_t num, int base, char *buf, int uppercase)
 // Основная функция преобразования
 int convertNumber(char *out_buf, const char *format, const char *number)
 {
-	int128_t value;
+	__int128_t value;
 	int base;
-	char temp[128];
+	char temp[512];	   // Увеличиваем размер для работы с огромными числами
 
-	// Парсим число
 	if (parseNumber(number, &value, &base) != 0)
 	{
 		return 1;
 	}
 
-	// Определяем базу и регистр из формата
+	// Параметры форматирования
 	int finalBase = 10;
 	int uppercase = 0;
-	char specifier = format[strlen(format) - 1];
+	int width = 0;
+	int left_align = 0;
+	int zero_pad = 0;
+	int show_sign = 0;
+	int show_prefix = 0;
 
+	const char *p = format + 1;
+	while (*p)
+	{
+		if (*p == '-')
+			left_align = 1;
+		else if (*p == '+')
+			show_sign = 1;
+		else if (*p == '0' && width == 0)
+			zero_pad = 1;
+		else if (*p == '#')
+			show_prefix = 1;
+		else if (isdigit(*p))
+			width = width * 10 + (*p - '0');
+		else
+			break;
+		p++;
+	}
+
+	// Определяем базу
+	char specifier = *p;
 	if (specifier == 'b')
-	{
 		finalBase = 2;
-	}
 	else if (specifier == 'o')
-	{
 		finalBase = 8;
-	}
 	else if (specifier == 'x')
-	{
 		finalBase = 16;
-	}
 	else if (specifier == 'X')
 	{
 		finalBase = 16;
@@ -134,13 +151,46 @@ int convertNumber(char *out_buf, const char *format, const char *number)
 	}
 	else if (specifier != 'd')
 	{
-		return 1;	 // Неподдерживаемый спецификатор
+		fprintf(stderr, "Error: unsupported format specifier '%c'.\n", specifier);
+		return 1;
 	}
 
-	// Преобразуем число в строку
 	numberToString(value, finalBase, temp, uppercase);
 
-	// Копируем результат в выходной буфер
-	snprintf(out_buf, 255, "%s", temp);
+	// Форматируем строку
+	int len = strlen(temp);
+	int sign = (value < 0) ? '-' : (show_sign ? '+' : 0);
+	char formatted[1024] = { 0 };
+	int pos = 0;
+
+	// Добавляем знак
+	if (sign)
+		formatted[pos++] = sign;
+
+	// Добавляем префикс
+	if (show_prefix)
+	{
+		if (finalBase == 16)
+		{
+			strcpy(formatted + pos, uppercase ? "0X" : "0x");
+			pos += 2;
+		}
+		else if (finalBase == 8)
+		{
+			formatted[pos++] = '0';
+		}
+		else if (finalBase == 2)
+		{
+			strcpy(formatted + pos, "0b");
+			pos += 2;
+		}
+	}
+
+	// Копируем число
+	strcpy(formatted + pos, temp);
+	pos += len;
+
+	// Вывод в буфер
+	snprintf(out_buf, 511, "%s", formatted);
 	return 0;
 }
