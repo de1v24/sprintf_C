@@ -1,37 +1,30 @@
+#include "convert.h"
 #include "format.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-
-void print_usage_and_exit(const char *message)
-{
-	fprintf(stderr, "%s\n", message);
-	exit(1);
-}
 
 int main(int argc, char *argv[])
 {
 	if (argc != 3)
 	{
-		print_usage_and_exit("Usage: <format> <number>");
+		fprintf(stderr, "Usage: %s <format> <number>\n", argv[0]);
+		return 1;
 	}
 
-	const char *format = argv[1];
-	const char *number = argv[2];
-	char output[256] = { 0 };
+	char *format = argv[1];
+	char *numberStr = argv[2];
+	char output[256];
 
-	if (format[0] != '%')
-	{
-		print_usage_and_exit("Error: Format must start with '%'.");
-	}
+	// Обработка числа
+	bool isNegative = false;
+	int128_t value = parseNumber(numberStr, &isNegative);
 
-	// Выполняем преобразование и форматирование
-	if (!convert_and_format(output, format, number))
-	{
-		print_usage_and_exit("Error: Invalid format or number.");
-	}
+	// Форматирование
+	formatNumber(output, format, value);
 
+	// Вывод результата
 	puts(output);
 	return 0;
 }

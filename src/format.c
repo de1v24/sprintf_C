@@ -1,44 +1,88 @@
 #include "format.h"
 
-#include "utils.h"
+#include "convert.h"
 
-#include <ctype.h>
+#include <stdbool.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-int convert_and_format(char *out_buf, const char *format, const char *number)
+// Форматирование числа
+void formatNumber(char *out_buf, const char *format, int128_t value)
 {
-	// Определяем базу входного числа по префиксу
-	int base = detect_base(number);
-	if (base == 0)
-		return 0;
+	char baseBuffer[128];
+	char formatted[256];
 
-	// Убираем префикс и конвертируем строку в 128-битное число
-	__int128 num = parse_number(number, base);
-	if (num == -1)
-		return 0;
+	// Определить спецификатор формата
+	bool showSign = false, padZero = false, leftAlign = false, showPrefix = false;
+	int width = 0;
+	char specifier = 'd';
 
-	// Проверяем отрицательное число с '-' на входе
-	if (number[0] == '-')
+	// Разбор флага
+	const char *fmt = format;
+	if (*fmt++ != '%')
 	{
-		num = -num;
+		fprintf(stderr, "Invalid format: missing '%%'\n");
+		exit(1);
 	}
 
-	// Обрабатываем формат строки
-	char specifier = format[strlen(format) - 1];
-	if (!strchr("bodxX", specifier))
-		return 0;
-
-	int field_width = 0;
-	char flags[5] = { 0 };	  // Флаги форматирования ('+', '-', '0', '#', ' ')
-	parse_format(format, &field_width, flags);
-
-	// Форматируем число
-	if (!format_number(out_buf, num, specifier, flags, field_width))
+	while (*fmt)
 	{
-		return 0;
+		switch (*fmt)
+		{
+		case '+':
+			showSign = true;
+			break;
+		case '-':
+			leftAlign = true;
+			break;
+		case '0':
+			padZero = true;
+			break;
+		case '#':
+			showPrefix = true;
+			break;
+		case ' ':
+			if (!showSign)
+				showSign = true;
+			break;
+		default:
+			if (*fmt >= '1' && *fmt <= '9')
+			{
+				width = strtol(fmt, (char **)&fmt, 10);
+				fmt--;	  // Вернуться к последнему символу
+			}
+			else
+			{
+				specifier = *fmt;
+			}
+		}
+		fmt++;
 	}
 
-	return 1;
+	// Преобразование числа
+	switch (specifier)
+	{
+	case 'd':
+		toBase(value, 10, baseBuffer, false);
+		break;
+	case 'o':
+		toBase(value, 8, baseBuffer, false);
+		break;
+	case 'b':
+		toBase(value, 2, baseBuffer, false);
+		break;
+	case 'x':
+		toBase(value, 16, baseBuffer, false);
+		break;
+	case 'X':
+		toBase(value, 16, baseBuffer, true);
+		break;
+	default:
+		fprintf(stderr, "Unsupported format specifier: '%c'\n", specifier);
+		exit(1);
+	}
+
+	// Форматировать строку
+	sprintf(formatted, "%s", baseBuffer);
+	strcpy(out_buf, formatted);
 }
