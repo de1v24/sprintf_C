@@ -1,7 +1,6 @@
 #include "convert.h"
 
 #include <ctype.h>
-#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,23 +21,18 @@ static int128_t parse_number(const char *number)
 	const char *num_ptr = number;
 
 	// Определяем систему счисления
-	if (strncmp(num_ptr, "0b", 2) == 0 || strncmp(num_ptr, "-0b", 3) == 0)
+	if (num_ptr[0] == '0' && tolower(num_ptr[1]) == 'x')
 	{
-		base = 2;
-		num_ptr += (number[0] == '-') ? 3 : 2;
+		base = 16;		 // Шестнадцатеричная система
+		num_ptr += 2;	 // Пропускаем '0x'
 	}
-	else if (strncmp(num_ptr, "0o", 2) == 0 || strncmp(num_ptr, "-0o", 3) == 0)
+	else if (num_ptr[0] == '0' && num_ptr[1] != '\0')
 	{
-		base = 8;
-		num_ptr += (number[0] == '-') ? 3 : 2;
-	}
-	else if (strncmp(num_ptr, "0x", 2) == 0 || strncmp(num_ptr, "-0x", 3) == 0)
-	{
-		base = 16;
-		num_ptr += (number[0] == '-') ? 3 : 2;
+		base = 8;		 // Восьмеричная система
+		num_ptr += 1;	 // Пропускаем '0'
 	}
 
-	int is_negative = (number[0] == '-');
+	int is_negative = (num_ptr[0] == '-');
 	int128_t result = 0;
 
 	// Парсинг числа
