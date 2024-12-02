@@ -99,8 +99,7 @@ static void format_number(int128_t value, char *out_buf, int base, char spec, in
 		}
 		else if (base == 8)
 		{
-			*--ptr = 'o';
-			*--ptr = '0';
+			*--ptr = '0';	 // Для восьмеричной системы только "0", без "o".
 		}
 		else if (base == 16)
 		{
