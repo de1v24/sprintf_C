@@ -1,6 +1,9 @@
-#ifndef CONVERSION_H
-#define CONVERSION_H
+#ifndef CONVERT_H
+#define CONVERT_H
 
-void print(char *out_buf, const char *format, const char *number);
+#include <stdbool.h>
 
-#endif	  // CONVERSION_H
+// Преобразование числа из одной системы счисления в другую с форматированием
+bool print(char *out_buf, const char *format, const char *number);
+
+#endif	  // CONVERT_H

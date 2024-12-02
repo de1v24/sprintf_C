@@ -1,13 +1,12 @@
-#include "conversion.h"
+#include "convert.h"
 
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_OUTPUT_LENGTH 256
+#define OUTPUT_BUF_SIZE 256
 
-int main(int argc, char **argv)
+int main(int argc, char *argv[])
 {
 	if (argc != 3)
 	{
@@ -15,9 +14,24 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	char out_buf[MAX_OUTPUT_LENGTH];
-	printf(out_buf, argv[1], argv[2]);
-	puts(out_buf);
+	const char *format = argv[1];
+	const char *number = argv[2];
+	char output[OUTPUT_BUF_SIZE];
 
+	// Проверка формата
+	if (strchr(format, '%') == NULL)
+	{
+		fprintf(stderr, "Error: Format string must contain '%%'.\n");
+		return 1;
+	}
+
+	// Вызов функции преобразования
+	if (!print(output, format, number))
+	{
+		fprintf(stderr, "Error: Failed to process input.\n");
+		return 1;
+	}
+
+	puts(output);
 	return 0;
 }
