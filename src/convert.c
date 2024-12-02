@@ -15,7 +15,7 @@ static int128_t parse_number(const char *number)
 	if (number == NULL)
 	{
 		fprintf(stderr, "Error: NULL input number\n");
-		exit(EXIT_FAILURE);
+		return 1;
 	}
 
 	int base = 10;
@@ -50,7 +50,7 @@ static int128_t parse_number(const char *number)
 		if (digit < 0 || digit >= base)
 		{
 			fprintf(stderr, "Error: Invalid digit '%c' in number '%s'\n", c, number);
-			exit(EXIT_FAILURE);
+			return 1;
 		}
 
 		result = result * base + digit;
@@ -58,7 +58,7 @@ static int128_t parse_number(const char *number)
 
 	if (is_negative)
 	{
-		result = -result;	 // Просто меняем знак, без применения дополнения
+		result = -result;
 	}
 
 	return result;
@@ -90,7 +90,7 @@ static void format_number(int128_t value, char *out_buf, int base, char spec, in
 	}
 
 	// Добавляем префикс, если задан флаг #
-	if (flags && base != 10)
+	if (flags & 2 && base != 10)
 	{
 		if (base == 2)
 		{
@@ -99,7 +99,7 @@ static void format_number(int128_t value, char *out_buf, int base, char spec, in
 		}
 		else if (base == 8)
 		{
-			*--ptr = '0';	 // Для восьмеричной системы только "0", без "o".
+			*--ptr = '0';
 		}
 		else if (base == 16)
 		{
@@ -132,7 +132,7 @@ bool print(char *out_buf, const char *format, const char *number)
 	if (out_buf == NULL || format == NULL || number == NULL)
 	{
 		fprintf(stderr, "Error: Invalid input to print function\n");
-		return false;
+		return true;
 	}
 
 	int width = 0;
@@ -145,7 +145,7 @@ bool print(char *out_buf, const char *format, const char *number)
 	if (*ptr++ != '%')
 	{
 		fprintf(stderr, "Error: Invalid format string\n");
-		return false;
+		return true;
 	}
 
 	// Обработка флагов
@@ -180,17 +180,22 @@ bool print(char *out_buf, const char *format, const char *number)
 	else
 	{
 		fprintf(stderr, "Error: Unsupported format specifier '%c'\n", *ptr);
-		return false;
+		return true;
 	}
 
 	if (*ptr != '\0')
 	{
 		fprintf(stderr, "Error: Unexpected characters in format string\n");
-		return false;
+		return true;
 	}
 
 	int128_t value = parse_number(number);
+	if (value == 1 && (strspn(number, "-0123456789abcdefABCDEF") != strlen(number)))
+	{
+		return true;	// Неправильное число
+	}
+
 	int base = (spec == 'd') ? 10 : (spec == 'b') ? 2 : (spec == 'o') ? 8 : 16;
 	format_number(value, out_buf, base, spec, width, padding, flags);
-	return true;
+	return false;
 }
