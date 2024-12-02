@@ -1,7 +1,5 @@
-#include "convert.h"
-#include "format.h"
+#include "formatter.h"
 
-#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -13,18 +11,9 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
-	char *format = argv[1];
-	char *numberStr = argv[2];
-	char output[256];
-
-	// Обработка числа
-	bool isNegative = false;
-	int128_t value = parseNumber(numberStr, &isNegative);
-
-	// Форматирование
-	formatNumber(output, format, value);
-
-	// Вывод результата
+	char output[256] = { 0 };
+	print(output, argv[1], argv[2]);
 	puts(output);
+
 	return 0;
 }
