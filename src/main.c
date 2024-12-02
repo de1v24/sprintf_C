@@ -1,9 +1,13 @@
-#include "formatter.h"
+#include "conversion.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
-int main(int argc, char *argv[])
+#define MAX_OUTPUT_LENGTH 256
+
+int main(int argc, char **argv)
 {
 	if (argc != 3)
 	{
@@ -11,9 +15,9 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
-	char output[256] = { 0 };
-	print(output, argv[1], argv[2]);
-	puts(output);
+	char out_buf[MAX_OUTPUT_LENGTH];
+	printf(out_buf, argv[1], argv[2]);
+	puts(out_buf);
 
 	return 0;
 }
