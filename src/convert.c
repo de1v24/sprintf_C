@@ -56,9 +56,10 @@ static int128_t parse_number(const char *number)
 		result = result * base + digit;
 	}
 
+	// Если число отрицательное, просто применяем знак минус
 	if (is_negative)
 	{
-		result = -((~result) + 1);	  // Дополнение до 2
+		result = -result;
 	}
 
 	return result;
