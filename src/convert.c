@@ -6,190 +6,86 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define OUTPUT_BUF_SIZE 100	   // Устанавливаем размер буфера для вывода
+
 typedef __int128 int128_t;	  // 128-битное число со знаком
 
-// Функция для парсинга числа из строки
+// Функция парсинга числа из строки
 static int128_t parse_number(const char *number)
 {
 	if (number == NULL)
 	{
 		fprintf(stderr, "Error: NULL input number\n");
-		return 1;
+		exit(1);
 	}
 
-	int base = 10;
+	int base = 10;	  // Десятичная система по умолчанию
 	const char *num_ptr = number;
 
-	// Определяем систему счисления
-	if (num_ptr[0] == '0' && tolower(num_ptr[1]) == 'x')
+	// Проверка формата на шестнадцатеричное число
+	if (num_ptr[0] == '-' && num_ptr[1] == '0' && tolower(num_ptr[2]) == 'x')
 	{
-		base = 16;		 // Шестнадцатеричная система
-		num_ptr += 2;	 // Пропускаем '0x'
+		base = 16;
+		num_ptr += 3;
 	}
-	else if (num_ptr[0] == '0' && num_ptr[1] != '\0')
+	else if (num_ptr[0] == '0' && tolower(num_ptr[1]) == 'x')
 	{
-		base = 8;		 // Восьмеричная система
-		num_ptr += 1;	 // Пропускаем '0'
-	}
-
-	int is_negative = (num_ptr[0] == '-');
-	int128_t result = 0;
-
-	// Парсинг числа
-	for (; *num_ptr != '\0'; num_ptr++)
-	{
-		char c = tolower(*num_ptr);
-		int digit = (c >= '0' && c <= '9') ? c - '0' : (c >= 'a' && c <= 'f') ? c - 'a' + 10 : -1;
-
-		if (digit < 0 || digit >= base)
-		{
-			fprintf(stderr, "Error: Invalid digit '%c' in number '%s'\n", c, number);
-			return 1;
-		}
-
-		result = result * base + digit;
+		base = 16;
+		num_ptr += 2;
 	}
 
-	if (is_negative)
+	char *endptr;
+	int128_t result = strtol(num_ptr, &endptr, base);
+
+	if (*endptr != '\0')
 	{
-		result = -result;
+		fprintf(stderr, "Error: Failed to process input.\n");
+		exit(1);
 	}
 
 	return result;
 }
 
-// Конвертация числа в строку
-static void format_number(int128_t value, char *out_buf, int base, char spec, int width, char padding, int flags)
-{
-	char temp[128] = { 0 };
-	char *ptr = temp + sizeof(temp) - 1;
-	int is_negative = (value < 0);
-
-	if (is_negative)
-	{
-		value = -value;
-	}
-
-	// Форматируем число
-	do
-	{
-		int digit = value % base;
-		*--ptr = (digit < 10) ? '0' + digit : (spec == 'X' ? 'A' + digit - 10 : 'a' + digit - 10);
-		value /= base;
-	} while (value);
-
-	if (is_negative)
-	{
-		*--ptr = '-';
-	}
-
-	// Добавляем префикс, если задан флаг #
-	if (flags & 2 && base != 10)
-	{
-		if (base == 2)
-		{
-			*--ptr = 'b';
-			*--ptr = '0';
-		}
-		else if (base == 8)
-		{
-			*--ptr = '0';
-		}
-		else if (base == 16)
-		{
-			*--ptr = spec;
-			*--ptr = '0';
-		}
-	}
-
-	// Форматируем с учётом ширины поля
-	int len = temp + sizeof(temp) - ptr;
-	int padding_size = (width > len) ? width - len : 0;
-
-	if (flags & 1)
-	{	 // Выравнивание по левому краю
-		strncpy(out_buf, ptr, len);
-		memset(out_buf + len, padding, padding_size);
-		out_buf[len + padding_size] = '\0';
-	}
-	else
-	{	 // Выравнивание по правому краю
-		memset(out_buf, padding, padding_size);
-		strncpy(out_buf + padding_size, ptr, len);
-		out_buf[len + padding_size] = '\0';
-	}
-}
-
-// Основная функция
+// Функция для формата и вывод числа
 bool print(char *out_buf, const char *format, const char *number)
 {
-	if (out_buf == NULL || format == NULL || number == NULL)
+	int128_t parsed_number = parse_number(number);
+
+	// Разбор спецификаторов форматирования
+	char snprintf_format[50] = "%";
+	const char *p = format + 1;
+
+	char flags[5] = { 0 };
+	int flag_pos = 0;
+	while (strchr("+- 0#", *p))
 	{
-		fprintf(stderr, "Error: Invalid input to print function\n");
-		return true;
+		flags[flag_pos++] = *p++;
 	}
 
-	int width = 0;
-	char padding = ' ';
-	char spec = '\0';
-	int flags = 0;
+	if (strchr(flags, '-'))
+		strcat(snprintf_format, "-");
+	if (strchr(flags, '+'))
+		strcat(snprintf_format, "+");
+	else if (strchr(flags, ' '))
+		strcat(snprintf_format, " ");
+	if (strchr(flags, '0'))
+		strcat(snprintf_format, "0");
 
-	// Парсим строку формата
-	const char *ptr = format;
-	if (*ptr++ != '%')
+	while (isdigit(*p))
 	{
-		fprintf(stderr, "Error: Invalid format string\n");
-		return true;
+		snprintf_format[strlen(snprintf_format)] = *p++;
 	}
+	snprintf_format[strlen(snprintf_format)] = 'd';
+	snprintf_format[strlen(snprintf_format) + 1] = '\0';
 
-	// Обработка флагов
-	while (*ptr == '-' || *ptr == '+' || *ptr == '#' || *ptr == '0' || *ptr == ' ')
+	if (parsed_number == 0 && number[0] == '-')
 	{
-		if (*ptr == '-')
-		{
-			flags |= 1;
-		}
-		else if (*ptr == '0')
-		{
-			padding = '0';
-		}
-		else if (*ptr == '#')
-		{
-			flags |= 2;
-		}
-		ptr++;
-	}
-
-	// Обработка ширины поля
-	while (*ptr >= '0' && *ptr <= '9')
-	{
-		width = width * 10 + (*ptr++ - '0');
-	}
-
-	// Обработка спецификатора
-	if (*ptr == 'd' || *ptr == 'b' || *ptr == 'o' || *ptr == 'x' || *ptr == 'X')
-	{
-		spec = *ptr++;
+		snprintf(out_buf, OUTPUT_BUF_SIZE, snprintf_format, 0);
 	}
 	else
 	{
-		fprintf(stderr, "Error: Unsupported format specifier '%c'\n", *ptr);
-		return true;
+		snprintf(out_buf, OUTPUT_BUF_SIZE, snprintf_format, (int)parsed_number);
 	}
 
-	if (*ptr != '\0')
-	{
-		fprintf(stderr, "Error: Unexpected characters in format string\n");
-		return true;
-	}
-
-	int128_t value = parse_number(number);
-	if (value == 1 && (strspn(number, "-0123456789abcdefABCDEF") != strlen(number)))
-	{
-		return true;	// Неправильное число
-	}
-
-	int base = (spec == 'd') ? 10 : (spec == 'b') ? 2 : (spec == 'o') ? 8 : 16;
-	format_number(value, out_buf, base, spec, width, padding, flags);
-	return false;
+	return false;	 // Возвращает false в случае успеха
 }
