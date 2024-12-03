@@ -1,6 +1,6 @@
 #include "utils.h"
 
-#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 // Возвращает 128-битное значение {0, 0}
@@ -17,19 +17,51 @@ int128_t int128_error(void)
 	return result;
 }
 
-// Преобразование строки в 128-битное число
-int128_t parse_number(const char *number)
+// Создает 128-битное число из 64-битного
+int128_t int128_from_uint64(uint64_t value)
 {
-	int base = detect_base(number);
-	if (base == 0)
-	{
-		return int128_error();
-	}
-
-	return strtoint128(number, base);
+	int128_t result = { 0, value };
+	return result;
 }
 
-// Переводит строку в 128-битное число по основанию
+// Сложение двух 128-битных чисел
+int128_t add_int128(int128_t a, int128_t b)
+{
+	int128_t result;
+	result.low = a.low + b.low;
+	result.high = a.high + b.high + (result.low < a.low);
+	return result;
+}
+
+// Умножение 128-битного числа на 64-битное
+int128_t multiply_int128(int128_t a, uint64_t b)
+{
+	int128_t result = int128_zero();
+	result.low = a.low * b;
+	result.high = a.high * b + ((a.low >> 32) * (b >> 32));
+	return result;
+}
+
+// Инверсия знака 128-битного числа
+int128_t negate_int128(int128_t num)
+{
+	num.low = ~num.low + 1;
+	num.high = ~num.high + (num.low == 0);
+	return num;
+}
+
+// Деление 128-битного числа на 64-битное
+int128_t divide_int128(int128_t value, uint64_t divisor)
+{
+	int128_t result = int128_zero();
+	result.high = value.high / divisor;
+	uint64_t rem_high = value.high % divisor;
+	uint64_t combined = (rem_high << 32) | (value.low >> 32);
+	result.low = combined / divisor;
+	return result;
+}
+
+// Преобразование строки в 128-битное число
 int128_t strtoint128(const char *str, int base)
 {
 	int128_t result = int128_zero();
@@ -60,7 +92,7 @@ int128_t strtoint128(const char *str, int base)
 	return is_negative ? negate_int128(result) : result;
 }
 
-// Преобразование числа в строку
+// Преобразование 128-битного числа в строку
 void int128_to_string(char *out_buf, int128_t value, int base)
 {
 	if (base < 2 || base > 16)
@@ -95,18 +127,4 @@ void int128_to_string(char *out_buf, int128_t value, int base)
 		out_buf[i] = buffer[index - i - 1];
 	}
 	out_buf[index] = '\0';
-}
-
-// Прочие операции (сложение, умножение, деление и инверсия)
-int128_t add_int128(int128_t a, int128_t b)
-{ /* Реализация сложения */
-}
-int128_t multiply_int128(int128_t a, uint64_t b)
-{ /* Реализация умножения */
-}
-int128_t negate_int128(int128_t num)
-{ /* Реализация инверсии */
-}
-int128_t divide_int128(int128_t value, uint64_t divisor)
-{ /* Реализация деления */
 }
