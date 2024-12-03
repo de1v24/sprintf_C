@@ -22,18 +22,14 @@ typedef struct
 	int width;
 } FormatSpec;
 
-int128_t int128_zero();
-int128_t int128_from_uint64(uint64_t value);
-int128_t int128_error();
-int128_t add_int128(int128_t a, int128_t b);
-int128_t multiply_int128(int128_t a, uint64_t b);
-int128_t negate_int128(int128_t num);
-int128_t divide_int128(int128_t value, uint64_t divisor);
-
-int detect_base(const char *number);
+int128_t int128_zero(void);
+int128_t int128_error(void);
 int128_t parse_number(const char *number);
 int128_t strtoint128(const char *str, int base);
 void int128_to_string(char *out_buf, int128_t value, int base);
+void print(char *out_buf, const char *format, const char *number);
+FormatSpec parse_format(const char *format);
 void format_number(char *out_buf, int128_t value, FormatSpec spec);
+int detect_base(const char *number);
 
 #endif	  // UTILS_H

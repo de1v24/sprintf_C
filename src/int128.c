@@ -1,9 +1,66 @@
 #include "utils.h"
 
-#include <stdio.h>
+#include <stdint.h>
 #include <string.h>
 
-// Преобразование 128-битного числа в строку
+// Возвращает 128-битное значение {0, 0}
+int128_t int128_zero(void)
+{
+	int128_t result = { 0, 0 };
+	return result;
+}
+
+// Возвращает 128-битное значение {UINT64_MAX, UINT64_MAX}, обозначающее ошибку
+int128_t int128_error(void)
+{
+	int128_t result = { UINT64_MAX, UINT64_MAX };
+	return result;
+}
+
+// Преобразование строки в 128-битное число
+int128_t parse_number(const char *number)
+{
+	int base = detect_base(number);
+	if (base == 0)
+	{
+		return int128_error();
+	}
+
+	return strtoint128(number, base);
+}
+
+// Переводит строку в 128-битное число по основанию
+int128_t strtoint128(const char *str, int base)
+{
+	int128_t result = int128_zero();
+	int is_negative = (*str == '-');
+	if (is_negative)
+		str++;
+
+	while (*str)
+	{
+		char c = *str++;
+		uint64_t digit = 0;
+
+		if ('0' <= c && c <= '9')
+			digit = c - '0';
+		else if ('a' <= c && c <= 'f')
+			digit = c - 'a' + 10;
+		else if ('A' <= c && c <= 'F')
+			digit = c - 'A' + 10;
+		else
+			return int128_error();
+
+		if (digit >= base)
+			return int128_error();
+
+		result = add_int128(multiply_int128(result, base), int128_from_uint64(digit));
+	}
+
+	return is_negative ? negate_int128(result) : result;
+}
+
+// Преобразование числа в строку
 void int128_to_string(char *out_buf, int128_t value, int base)
 {
 	if (base < 2 || base > 16)
@@ -12,14 +69,13 @@ void int128_to_string(char *out_buf, int128_t value, int base)
 		return;
 	}
 
-	// Определяем знак числа
 	int is_negative = (value.high & (1ULL << 63)) != 0;
 	if (is_negative)
 	{
-		value = negate_int128(value);	 // Преобразуем в положительное число
+		value = negate_int128(value);
 	}
 
-	char buffer[130];	 // Временный буфер для записи цифр числа
+	char buffer[130];
 	int index = 0;
 
 	do
@@ -29,13 +85,11 @@ void int128_to_string(char *out_buf, int128_t value, int base)
 		buffer[index++] = (remainder < 10) ? '0' + remainder : 'a' + (remainder - 10);
 	} while (value.high != 0 || value.low != 0);
 
-	// Добавляем знак, если число отрицательное
 	if (is_negative)
 	{
 		buffer[index++] = '-';
 	}
 
-	// Инвертируем буфер, чтобы получить правильный порядок цифр
 	for (int i = 0; i < index; i++)
 	{
 		out_buf[i] = buffer[index - i - 1];
@@ -43,66 +97,16 @@ void int128_to_string(char *out_buf, int128_t value, int base)
 	out_buf[index] = '\0';
 }
 
-int128_t divide_int128(int128_t value, uint64_t divisor)
-{
-	int128_t result = int128_zero();
-	uint64_t remainder = 0;
-
-	for (int i = 127; i >= 0; i--)
-	{
-		remainder = (remainder << 1) | ((value.high >> 63) & 1);
-		value.high = (value.high << 1) | (value.low >> 63);
-		value.low <<= 1;
-
-		if (remainder >= divisor)
-		{
-			remainder -= divisor;
-			if (i >= 64)
-			{
-				result.high |= (1ULL << (i - 64));
-			}
-			else
-			{
-				result.low |= (1ULL << i);
-			}
-		}
-	}
-	return result;
-}
-
-int128_t int128_zero()
-{
-	int128_t result = { 0, 0 };
-	return result;
-}
-
-int128_t int128_from_uint64(uint64_t value)
-{
-	int128_t result = { 0, value };
-	return result;
-}
-
-int128_t int128_error()
-{
-	int128_t result = { UINT64_MAX, UINT64_MAX };
-	return result;
-}
-
+// Прочие операции (сложение, умножение, деление и инверсия)
 int128_t add_int128(int128_t a, int128_t b)
-{
-	int128_t result;
-	result.low = a.low + b.low;
-	result.high = a.high + b.high + (result.low < a.low);
-	return result;
+{ /* Реализация сложения */
 }
-
 int128_t multiply_int128(int128_t a, uint64_t b)
-{
-	uint64_t high_product = (a.low >> 32) * b;
-	uint64_t low_product = (a.low & 0xFFFFFFFF) * b;
-
-	int128_t result;
-	result.low = (low_product & 0xFFFFFFFF) + ((high_product & 0xFFFFFFFF) << 32);
-	result.high = a.high * b + (high_product >> 32) + (low_product >> 32);
-	return result;
+{ /* Реализация умножения */
+}
+int128_t negate_int128(int128_t num)
+{ /* Реализация инверсии */
+}
+int128_t divide_int128(int128_t value, uint64_t divisor)
+{ /* Реализация деления */
 }

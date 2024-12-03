@@ -1,32 +1,27 @@
-#include "print.h"
-
 #include "utils.h"
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-void format_number(char *out_buf, int128_t value, FormatSpec spec)
+// Функция форматирования числа и записи результата в `out_buf`
+void print(char *out_buf, const char *format, const char *number)
 {
-	// Проверка и настройка знака
-	char sign = (value.high & (1ULL << 63)) ? '-' : '+';
-	if (spec.flags & FLAG_PLUS)
+	FormatSpec spec = parse_format(format);
+
+	if (spec.specifier == 0)
 	{
-		sign = '+';
-	}
-	else if (spec.flags & FLAG_SPACE)
-	{
-		sign = ' ';
+		fprintf(stderr, "Error: Unsupported or missing format specifier\n");
+		exit(1);
 	}
 
-	// Преобразование в строку
-	char buffer[130] = { 0 };	 // Хранение числа в строковом виде
-	int base =
-		spec.specifier == 'x' || spec.specifier == 'X' ? 16
-		: spec.specifier == 'o'						   ? 8
-		: spec.specifier == 'b'
-			? 2
-			: 10;
-	int128_to_string(buffer, value, base);
+	int128_t value = parse_number(number);
 
-	// Добавление знака и отступов
-	snprintf(out_buf, 256, "%c%s", sign, buffer);
+	if (value.high == UINT64_MAX && value.low == UINT64_MAX)
+	{
+		fprintf(stderr, "Error: Invalid number format\n");
+		exit(1);
+	}
+
+	format_number(out_buf, value, spec);
 }
