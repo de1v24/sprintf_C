@@ -10,8 +10,7 @@ void format_output(char *out_buf, const char *format, const char *converted_numb
 	int width = 0;
 	int pad_zero = 0, left_align = 0, plus_sign = 0, space_sign = 0;
 
-	// Парсинг флагов
-	const char *fmt = format + 1;	 // Пропускаем '%'
+	const char *fmt = format + 1;
 	while (*fmt && !strchr("bodxX", *fmt))
 	{
 		switch (*fmt)
@@ -30,14 +29,13 @@ void format_output(char *out_buf, const char *format, const char *converted_numb
 			break;
 		default:
 			if (*fmt >= '1' && *fmt <= '9')
-				width = strtol(fmt, (char **)&fmt, 10) - 1;
+				width = strtol(fmt, (char **)&fmt, 10);
 		}
 		fmt++;
 	}
 
-	// Формирование строки
 	int len = strlen(converted_number);
-	int padding = width > len ? width - len : 0;
+	int padding = (width > len) ? width - len : 0;
 
 	if (!left_align)
 	{

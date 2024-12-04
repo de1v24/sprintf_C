@@ -25,7 +25,6 @@ int main(int argc, char *argv[])
 
 void print(char *out_buf, const char *format, const char *number)
 {
-	// Проверка корректности формата
 	if (!is_valid_format(format))
 	{
 		snprintf(out_buf, 256, "Invalid format specifier");
@@ -43,7 +42,7 @@ void print(char *out_buf, const char *format, const char *number)
 	int128_t value = parse_number(number, base, &is_negative);
 
 	char converted[256];
-	int target_base = get_target_base(format);	  // Получаем базу из формата
+	int target_base = get_target_base(format);
 	int uppercase = (strchr(format, 'X') != NULL);
 
 	int_to_base(value, target_base, converted, uppercase);
