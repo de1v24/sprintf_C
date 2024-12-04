@@ -2,6 +2,9 @@
 #include "num_converter.h"
 #include "output_formatter.h"
 
+#include <stdio.h>
+#include <stdlib.h>
+
 void print(char *out_buf, const char *format, const char *number)
 {
 	FormatSpec spec;
