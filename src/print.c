@@ -11,7 +11,7 @@ void print(char *out_buf, const char *format, const char *number)
 	if (parse_format(format, &spec) == -1)
 	{
 		fprintf(stderr, "Error: Invalid format string.\n");
-		return 1;
+		exit(1);
 	}
 
 	int128_t num = convert_to_int128(number);
