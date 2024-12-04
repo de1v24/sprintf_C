@@ -27,7 +27,6 @@ int main(int argc, char *argv[])
 	char out_buf[256];
 	memset(out_buf, 0, sizeof(out_buf));
 
-	// Главная функция печати
 	print(out_buf, format, number);
 
 	puts(out_buf);

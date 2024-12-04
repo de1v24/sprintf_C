@@ -1,35 +1,19 @@
+#include "format_parser.h"
+#include "num_converter.h"
+#include "output_formatter.h"
+
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-void print(char *out_buf, const char *format, const char *number_str)
+void print(char *out_buf, const char *format, const char *number)
 {
-	int number = 0;
-	if (strncmp(number_str, "0x", 2) == 0)
+	FormatSpec spec;
+	if (parse_format(format, &spec) == -1)
 	{
-		number = (int)strtol(number_str, NULL, 16);
-	}
-	else
-	{
-		number = (int)strtol(number_str, NULL, 10);
+		fprintf(stderr, "Error: Invalid format string.\n");
+		return 1;
 	}
 
-	char formatted_number[100];
-	if (strchr(format, '+'))
-	{	 // Check for '+' flag
-		snprintf(formatted_number, sizeof(formatted_number), format, number);
-	}
-	else if (strchr(format, ' '))
-	{	 // Check for ' ' flag
-		if (number >= 0)
-			snprintf(formatted_number, sizeof(formatted_number), format, number);
-		else
-			snprintf(formatted_number, sizeof(formatted_number), format, number);
-	}
-	else
-	{
-		snprintf(formatted_number, sizeof(formatted_number), format, number);
-	}
-
-	strcpy(out_buf, formatted_number);
+	int128_t num = convert_to_int128(number);
+	format_and_print(out_buf, &spec, num);
 }

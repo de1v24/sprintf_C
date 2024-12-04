@@ -11,7 +11,7 @@ int parse_format(const char *format, FormatSpec *spec)
 
 	if (*p++ != '%')
 	{
-		return -1;	  // Ошибка: не найдено '%'
+		return -1;
 	}
 
 	// Флаги
@@ -35,8 +35,8 @@ int parse_format(const char *format, FormatSpec *spec)
 	}
 	else
 	{
-		return -1;	  // Unsupported format
+		return -1;
 	}
 
-	return 0;	 // Успешный разбор
+	return 0;
 }

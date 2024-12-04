@@ -5,7 +5,7 @@ typedef struct
 {
 	char conversion_specifier;
 	int width;
-	char flags[5];	  // Объём для хранения до 4 флагов
+	char flags[5];
 } FormatSpec;
 
 int parse_format(const char *format, FormatSpec *spec);
