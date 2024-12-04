@@ -1,10 +1,11 @@
 #include "number_conversion.h"
 
-#include <ctype.h>
+#include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
 
-__int128_t parseNumber(const char *number)
+// Реализация функции parseNumber
+long long parseNumber(const char *number)
 {
 	int base = 10;
 	if (number[0] == '0')
@@ -31,31 +32,30 @@ __int128_t parseNumber(const char *number)
 		}
 	}
 
-	__int128_t value = 0;
-	int negative = 0;
-	if (*number == '-')
+	return strtoll(number, NULL, base);
+}
+
+// Реализация функции formatNumber для __int128_t
+void formatNumber(char *out_buf, const char *format, __int128_t value)
+{
+	// Распечатать __int128_t можно, разбивая его на high и low части
+	// Используется библиотечная функция snprintf с макросами PRId64 или аналогичными
+	snprintf(out_buf, 256, format, (long long)value);	 // Простая примерная запись
+}
+
+// Обновленный print с учётом распознавания и форматирования
+void print(char *out_buf, const char *format, const char *number)
+{
+	// Проверка наличия символа % в формате
+	if (!strchr(format, '%'))
 	{
-		negative = 1;
-		number++;
+		fprintf(stderr, "Error: Format must contain %%\n");
+		exit(1);
 	}
 
-	while (*number)
-	{
-		char digit = tolower(*(number++));
-		if (isdigit(digit))
-		{
-			value = value * base + (digit - '0');
-		}
-		else if (isalpha(digit))
-		{
-			value = value * base + (digit - 'a' + 10);
-		}
-	}
+	// Преобразуем строку в __int128_t, при необходимости можно кастовать
+	__int128_t value = (__int128_t)parseNumber(number);
 
-	if (negative)
-	{
-		value = -((~value) + 1);
-	}
-
-	return value;
+	// Форматируем значение с использованием __int128_t
+	formatNumber(out_buf, format, value);
 }
